@@ -1,0 +1,79 @@
+:root {
+  --paper: #ffffff;
+  --ground: #eef2f1;
+  --ink: #1f2933;
+  --sub: #52606d;
+  --line: #c9d2d0;
+  --accent: #1d5c58;
+  --accent-soft: #e3efed;
+  --sun: #b3261e;
+  --sat: #1f4fa3;
+  --font: "Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  color-scheme: light;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background: var(--ground);
+  color: var(--ink);
+  font-family: var(--font);
+  -webkit-font-smoothing: antialiased;
+  line-height: 1.5;
+}
+
+button,
+input {
+  font-family: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+#printArea {
+  display: none;
+}
+
+@page {
+  size: A4 landscape;
+  margin: 0;
+}
+
+@media print {
+  html,
+  body {
+    background: #ffffff;
+    margin: 0;
+    padding: 0;
+  }
+
+  .wrap,
+  .lightbox {
+    display: none !important;
+  }
+
+  #printArea {
+    display: block !important;
+    width: 297mm;
+    height: 210mm;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+  }
+
+  #printArea img {
+    display: block;
+    width: 297mm;
+    height: 210mm;
+    object-fit: contain;
+  }
+}
