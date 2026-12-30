@@ -19,7 +19,7 @@ const COLORS = {
   writeLine: '#9aa5a3'
 };
 
-function hexToRgb(hex) {
+export function hexToRgb(hex) {
   const clean = normalizeHexColor(hex, DEFAULT_COLOR).slice(1);
   return {
     r: parseInt(clean.slice(0, 2), 16),
@@ -28,13 +28,13 @@ function hexToRgb(hex) {
   };
 }
 
-function getReadableTextOn(hex) {
+export function getReadableTextOn(hex) {
   const { r, g, b } = hexToRgb(hex);
   const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
   return luminance > 0.66 ? COLORS.ink : '#ffffff';
 }
 
-function mixWithWhite(hex, whiteRatio = 0.94) {
+export function mixWithWhite(hex, whiteRatio = 0.94) {
   const { r, g, b } = hexToRgb(hex);
   const mr = Math.round(r * (1 - whiteRatio) + 255 * whiteRatio);
   const mg = Math.round(g * (1 - whiteRatio) + 255 * whiteRatio);

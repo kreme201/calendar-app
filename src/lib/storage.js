@@ -9,6 +9,11 @@ export const DAY_LABELS = ['일', '월', '화', '수', '목', '금', '토'];
 export const WEEK_ORDER = [1, 2, 3, 4, 5, 6, 0];
 export const DEFAULT_PRAISE = '엄마의 칭찬 한마디';
 export const DEFAULT_COLOR = '#1d5c58';
+export const DEFAULT_LAYOUT = 'calendar';
+
+export function normalizeLayout(value) {
+  return value === 'todo' ? 'todo' : 'calendar';
+}
 
 export const COLOR_PALETTE = [
   { hex: '#1d5c58', label: '딥 틸' },
@@ -96,6 +101,7 @@ export function createTab(overrides = {}) {
     title: typeof overrides.title === 'string' ? overrides.title.slice(0, 16) : '',
     name: typeof overrides.name === 'string' ? overrides.name.slice(0, 8) : '',
     color: normalizeHexColor(overrides.color, DEFAULT_COLOR),
+    layout: normalizeLayout(overrides.layout),
     year: Number.isInteger(rawYear) && rawYear >= 2000 && rawYear <= 2100 ? rawYear : now.getFullYear(),
     month: Number.isInteger(rawMonth) && rawMonth >= 1 && rawMonth <= 12 ? rawMonth : now.getMonth() + 1,
     items: overrides.items ? sanitizeItems(overrides.items) : createDefaultItems(),
@@ -122,6 +128,7 @@ export function serializeWorkspace({ activeTabId, tabs }) {
       title: tab.title,
       name: tab.name,
       color: normalizeHexColor(tab.color, DEFAULT_COLOR),
+      layout: normalizeLayout(tab.layout),
       year: tab.year,
       month: tab.month,
       sticker: tab.sticker,
@@ -142,6 +149,7 @@ export function getWorkspaceFingerprint({ activeTabId, tabs }) {
       title: tab.title,
       name: tab.name,
       color: normalizeHexColor(tab.color, DEFAULT_COLOR),
+      layout: normalizeLayout(tab.layout),
       year: tab.year,
       month: tab.month,
       sticker: tab.sticker,
@@ -281,9 +289,10 @@ export async function saveWorkspaceToServer(workspace, { keepalive = false } = {
   }
 }
 
-export function buildFilename(name, year, month, ext) {
+export function buildFilename(name, year, month, ext, layout = DEFAULT_LAYOUT) {
   const safeName = (name || '').trim().replace(/[\\/:*?"<>|]/g, '') || '우리아이';
-  return `${safeName}_${year}년_${month}월_체크달력.${ext}`;
+  const kind = layout === 'todo' ? '투두리스트' : '체크달력';
+  return `${safeName}_${year}년_${month}월_${kind}.${ext}`;
 }
 
 export function buildJsonFilename(date = new Date()) {

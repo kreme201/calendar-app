@@ -14,6 +14,7 @@
     getTabLabel,
     loadWorkspace,
     normalizeHexColor,
+    normalizeLayout,
     parseWorkspaceJson,
     saveWorkspace,
     saveWorkspaceToServer,
@@ -24,6 +25,7 @@
     CANVAS_WIDTH,
     renderCalendar
   } from './lib/calendarCanvas.js';
+  import { renderTodoList } from './lib/todoListCanvas.js';
   import { ensureHolidaysForYear } from './lib/koreanHolidays.js';
   import { canvasToA4LandscapePdfBlob } from './lib/pdfExport.js';
 
@@ -156,6 +158,15 @@
     }
   }
 
+  function setTabLayout(nextLayout) {
+    const normalized = normalizeLayout(nextLayout);
+    if (tabs[activeIndex].layout !== normalized) {
+      tabs[activeIndex].layout = normalized;
+      markDirty();
+      redrawNow();
+    }
+  }
+
   function buildWorkspaceSnapshot() {
     return {
       activeTabId,
@@ -164,6 +175,7 @@
         title: tab.title,
         name: tab.name,
         color: normalizeHexColor(tab.color, DEFAULT_COLOR),
+        layout: normalizeLayout(tab.layout),
         year: tab.year,
         month: tab.month,
         sticker: tab.sticker,
@@ -318,7 +330,7 @@
     }
     if (!canvasEl) return;
     const tab = tabs[activeIndex];
-    const result = renderCalendar(canvasEl, {
+    const renderState = {
       name: tab.name,
       color: tab.color,
       year: tab.year,
@@ -329,7 +341,11 @@
       })),
       sticker: tab.sticker,
       praise: tab.praise
-    });
+    };
+    const result =
+      tab.layout === 'todo'
+        ? renderTodoList(canvasEl, renderState)
+        : renderCalendar(canvasEl, renderState);
     isCrowded = result.isCrowded;
     hasActiveItems = result.hasActiveItems;
     hasDrawnOnce = true;
@@ -497,14 +513,17 @@
     redrawNow();
     const tab = tabs[activeIndex];
     const blob = canvasToA4LandscapePdfBlob(canvasEl);
-    triggerDownload(blob, buildFilename(tab.name || tab.title, tab.year, tab.month, 'pdf'));
+    triggerDownload(
+      blob,
+      buildFilename(tab.name || tab.title, tab.year, tab.month, 'pdf', tab.layout)
+    );
   }
 
   function handleSavePng() {
     if (!canvasEl) return;
     redrawNow();
     const tab = tabs[activeIndex];
-    const filename = buildFilename(tab.name || tab.title, tab.year, tab.month, 'png');
+    const filename = buildFilename(tab.name || tab.title, tab.year, tab.month, 'png', tab.layout);
     if (canvasEl.toBlob) {
       canvasEl.toBlob((blob) => {
         if (blob) triggerDownload(blob, filename);
@@ -544,6 +563,7 @@
     void _holidays;
     void tab.name;
     void tab.color;
+    void tab.layout;
     void tab.year;
     void tab.month;
     void tab.sticker;
@@ -926,7 +946,7 @@
       </div>
     </form>
 
-    <section class="preview" aria-label="달력 미리보기">
+    <section class="preview" aria-label={activeTab.layout === 'todo' ? '투두 리스트 미리보기' : '달력 미리보기'}>
       <div class="preview-bar">
         <div class="preview-bar-left">
           <button
@@ -941,7 +961,39 @@
             </svg>
             <span>{panelCollapsed ? '설정 열기' : '설정 접기'}</span>
           </button>
-          <span class="preview-hint">A4 가로 · 달력을 누르면 크게 볼 수 있어요</span>
+
+          <div class="mode-switch" role="group" aria-label="출력 형식 선택">
+            <button
+              type="button"
+              class={['mode-btn', activeTab.layout !== 'todo' && 'active']}
+              aria-pressed={activeTab.layout !== 'todo'}
+              onclick={() => setTabLayout('calendar')}
+            >
+              <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                <rect x="2" y="3" width="12" height="11" rx="1.8" stroke="currentColor" stroke-width="1.4" />
+                <line x1="2" y1="6.5" x2="14" y2="6.5" stroke="currentColor" stroke-width="1.4" />
+                <line x1="5.5" y1="1.8" x2="5.5" y2="4.2" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" />
+                <line x1="10.5" y1="1.8" x2="10.5" y2="4.2" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" />
+              </svg>
+              <span>달력형</span>
+            </button>
+            <button
+              type="button"
+              class={['mode-btn', activeTab.layout === 'todo' && 'active']}
+              aria-pressed={activeTab.layout === 'todo'}
+              onclick={() => setTabLayout('todo')}
+            >
+              <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                <path d="M2.5 4.5l1.2 1.2 2.2-2.2M2.5 8.5l1.2 1.2 2.2-2.2M2.5 12.5l1.2 1.2 2.2-2.2" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" />
+                <line x1="8" y1="4.5" x2="13.5" y2="4.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" />
+                <line x1="8" y1="8.5" x2="13.5" y2="8.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" />
+                <line x1="8" y1="12.5" x2="13.5" y2="12.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" />
+              </svg>
+              <span>투두 리스트</span>
+            </button>
+          </div>
+
+          <span class="preview-hint">A4 가로 · 누르면 크게 볼 수 있어요</span>
         </div>
 
         <button type="button" class="tool-btn zoom-btn" onclick={openZoom}>
@@ -959,14 +1011,14 @@
           type="button"
           class="sheet"
           onclick={openZoom}
-          aria-label="달력 미리보기 크게 보기"
+          aria-label="미리보기 크게 보기"
         >
           <canvas
             id="cal"
             bind:this={canvasEl}
             width={CANVAS_WIDTH}
             height={CANVAS_HEIGHT}
-            aria-label={`${activeTab.year}년 ${activeTab.month}월 매일 체크 달력 미리보기`}
+            aria-label={`${activeTab.year}년 ${activeTab.month}월 ${activeTab.layout === 'todo' ? '투두 리스트' : '매일 체크 달력'} 미리보기`}
           ></canvas>
         </button>
       </div>
@@ -1704,6 +1756,43 @@
   .tool-btn.zoom-btn {
     border-color: var(--accent);
     color: var(--accent);
+  }
+
+  .mode-switch {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--paper);
+    gap: 2px;
+  }
+
+  .mode-btn {
+    height: 28px;
+    padding: 0 10px;
+    border: none;
+    border-radius: 7px;
+    background: transparent;
+    color: var(--sub);
+    font-size: 13px;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    white-space: nowrap;
+    transition: background-color 0.15s, color 0.15s;
+  }
+
+  .mode-btn:hover:not(.active) {
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+
+  .mode-btn.active {
+    background: var(--accent);
+    color: #ffffff;
+    font-weight: 700;
   }
 
   .sheet-wrap {
