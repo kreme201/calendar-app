@@ -291,7 +291,7 @@ export async function saveWorkspaceToServer(workspace, { keepalive = false } = {
 
 export function buildFilename(name, year, month, ext, layout = DEFAULT_LAYOUT) {
   const safeName = (name || '').trim().replace(/[\\/:*?"<>|]/g, '') || '우리아이';
-  const kind = layout === 'todo' ? '투두리스트' : '체크달력';
+  const kind = layout === 'todo' ? '리스트' : '체크달력';
   return `${safeName}_${year}년_${month}월_${kind}.${ext}`;
 }
 

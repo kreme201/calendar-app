@@ -84,7 +84,7 @@ export function renderTodoList(canvas, state) {
 
   // 1. Title & Right Meta
   const trimmedName = (name || '').trim();
-  const titleText = trimmedName ? `${trimmedName}의 ${month}월 투두 리스트` : `${month}월 투두 리스트`;
+  const titleText = trimmedName ? `${trimmedName}의 ${month}월 리스트` : `${month}월 리스트`;
 
   ctx.textBaseline = 'alphabetic';
   ctx.textAlign = 'left';
@@ -197,7 +197,7 @@ export function renderTodoList(canvas, state) {
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.font = `500 38px ${FONT_FAMILY}`;
-    ctx.fillText('할 일을 추가하면 투두 리스트가 만들어져요.', marginX + tableWidth / 2, bodyTopY + taskRowH / 2);
+    ctx.fillText('할 일을 추가하면 리스트가 만들어져요.', marginX + tableWidth / 2, bodyTopY + taskRowH / 2);
   } else {
     const taskFont = taskRowH >= 150 ? 38 : taskRowH >= 130 ? 34 : 30;
     const captionFont = taskRowH >= 150 ? 24 : 22;

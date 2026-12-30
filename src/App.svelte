@@ -109,7 +109,7 @@
     const json = `${JSON.stringify(payload, null, 2)}\n`;
     const blob = new Blob([json], { type: 'application/json;charset=utf-8' });
     triggerDownload(blob, buildJsonFilename());
-    showTransferNotice(`전체 ${tabs.length}개 탭을 JSON 파일로 내보냈어요.`);
+    showTransferNotice(`전체 ${tabs.length}개 탭을 파일로 내보냈어요.`);
   }
 
   function handleImportClick() {
@@ -754,26 +754,26 @@
         type="button"
         class="io-btn"
         onclick={handleExportJson}
-        title="모든 탭 데이터를 JSON 파일로 내보내기"
+        title="모든 탭 데이터를 파일로 내보내기"
       >
         <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">
           <path d="M8 2.5v7.5m0 0-2.8-2.8M8 10l2.8-2.8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
           <path d="M2.5 11.5v1a1.5 1.5 0 0 0 1.5 1.5h8a1.5 1.5 0 0 0 1.5-1.5v-1" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
         </svg>
-        <span>JSON 내보내기</span>
+        <span>내보내기</span>
       </button>
 
       <button
         type="button"
         class="io-btn"
         onclick={handleImportClick}
-        title="저장해 둔 JSON 파일 가져오기"
+        title="저장해 둔 데이터 파일 가져오기"
       >
         <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">
           <path d="M8 10V2.5m0 0L5.2 5.3M8 2.5l2.8 2.8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
           <path d="M2.5 11.5v1a1.5 1.5 0 0 0 1.5 1.5h8a1.5 1.5 0 0 0 1.5-1.5v-1" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
         </svg>
-        <span>JSON 가져오기</span>
+        <span>가져오기</span>
       </button>
 
       <input
@@ -946,7 +946,7 @@
       </div>
     </form>
 
-    <section class="preview" aria-label={activeTab.layout === 'todo' ? '투두 리스트 미리보기' : '달력 미리보기'}>
+    <section class="preview" aria-label={activeTab.layout === 'todo' ? '리스트 미리보기' : '달력 미리보기'}>
       <div class="preview-bar">
         <div class="preview-bar-left">
           <button
@@ -989,7 +989,7 @@
                 <line x1="8" y1="8.5" x2="13.5" y2="8.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" />
                 <line x1="8" y1="12.5" x2="13.5" y2="12.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" />
               </svg>
-              <span>투두 리스트</span>
+              <span>리스트</span>
             </button>
           </div>
 
@@ -1018,7 +1018,7 @@
             bind:this={canvasEl}
             width={CANVAS_WIDTH}
             height={CANVAS_HEIGHT}
-            aria-label={`${activeTab.year}년 ${activeTab.month}월 ${activeTab.layout === 'todo' ? '투두 리스트' : '매일 체크 달력'} 미리보기`}
+            aria-label={`${activeTab.year}년 ${activeTab.month}월 ${activeTab.layout === 'todo' ? '리스트' : '매일 체크 달력'} 미리보기`}
           ></canvas>
         </button>
       </div>
