@@ -190,7 +190,7 @@ function calendarJsonStoragePlugin() {
 }
 
 export default defineConfig({
-  base: './',
+  base: process.env.VITE_BASE_PATH || './',
   plugins: [svelte(), calendarJsonStoragePlugin()],
   server: {
     port: 5173,

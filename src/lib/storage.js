@@ -285,3 +285,10 @@ export function buildFilename(name, year, month, ext) {
   const safeName = (name || '').trim().replace(/[\\/:*?"<>|]/g, '') || '우리아이';
   return `${safeName}_${year}년_${month}월_체크달력.${ext}`;
 }
+
+export function buildJsonFilename(date = new Date()) {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  return `매일체크달력_데이터_${y}-${m}-${d}.json`;
+}

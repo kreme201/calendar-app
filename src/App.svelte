@@ -7,14 +7,17 @@
     MAX_ITEMS,
     MAX_TABS,
     buildFilename,
+    buildJsonFilename,
     createId,
     createTab,
     fetchWorkspaceFromServer,
     getTabLabel,
     loadWorkspace,
     normalizeHexColor,
+    parseWorkspaceJson,
     saveWorkspace,
-    saveWorkspaceToServer
+    saveWorkspaceToServer,
+    serializeWorkspace
   } from './lib/storage.js';
   import {
     CANVAS_HEIGHT,
@@ -83,6 +86,68 @@
   let hasUnsavedChanges = $state(false);
   let saveStatus = $state('idle'); // 'idle' | 'saving' | 'saved' | 'error'
   let savedFeedbackTimer = null;
+
+  let jsonFileInputEl = $state(null);
+  let transferNotice = $state('');
+  let transferNoticeType = $state('info'); // 'info' | 'error'
+  let transferNoticeTimer = null;
+
+  function showTransferNotice(message, type = 'info') {
+    transferNotice = message;
+    transferNoticeType = type;
+    if (transferNoticeTimer) clearTimeout(transferNoticeTimer);
+    transferNoticeTimer = setTimeout(() => {
+      transferNotice = '';
+    }, type === 'error' ? 5000 : 3500);
+  }
+
+  function handleExportJson() {
+    if (editingTabId) commitRenameTab();
+    const payload = serializeWorkspace(buildWorkspaceSnapshot());
+    const json = `${JSON.stringify(payload, null, 2)}\n`;
+    const blob = new Blob([json], { type: 'application/json;charset=utf-8' });
+    triggerDownload(blob, buildJsonFilename());
+    showTransferNotice(`전체 ${tabs.length}개 탭을 JSON 파일로 내보냈어요.`);
+  }
+
+  function handleImportClick() {
+    jsonFileInputEl?.click();
+  }
+
+  async function handleImportJsonFile(e) {
+    const input = e.currentTarget;
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file) return;
+
+    try {
+      const text = await file.text();
+      const parsed = JSON.parse(text);
+      const workspace = parseWorkspaceJson(parsed);
+
+      editingTabId = null;
+      isEditingColorText = false;
+      tabs = workspace.tabs;
+      activeTabId = workspace.activeTabId;
+      saveWorkspace(workspace);
+      if (storageMode === 'server') {
+        await saveWorkspaceToServer(workspace);
+      }
+      hasUnsavedChanges = false;
+      saveStatus = 'saved';
+      if (savedFeedbackTimer) clearTimeout(savedFeedbackTimer);
+      savedFeedbackTimer = setTimeout(() => {
+        if (saveStatus === 'saved') saveStatus = 'idle';
+      }, 2500);
+      showTransferNotice(`${workspace.tabs.length}개 탭 데이터를 가져왔어요.`);
+    } catch (err) {
+      const msg =
+        err instanceof SyntaxError
+          ? 'JSON 파일 형식이 올바르지 않아요.'
+          : err?.message || 'JSON 파일을 가져오지 못했어요.';
+      showTransferNotice(msg, 'error');
+    }
+  }
 
   function markDirty() {
     hasUnsavedChanges = true;
@@ -574,6 +639,10 @@
         clearTimeout(savedFeedbackTimer);
         savedFeedbackTimer = null;
       }
+      if (transferNoticeTimer) {
+        clearTimeout(transferNoticeTimer);
+        transferNoticeTimer = null;
+      }
     };
   });
 </script>
@@ -660,34 +729,84 @@
       </button>
     </div>
 
-    <button
-      type="button"
-      class={['save-btn', hasUnsavedChanges && 'dirty', saveStatus]}
-      onclick={handleSave}
-      disabled={saveStatus === 'saving'}
-      title={storageMode === 'server' ? 'data/calendar-data.json 파일에 저장 (Ctrl/Cmd + S)' : '브라우저에 JSON으로 저장 (Ctrl/Cmd + S)'}
-    >
-      {#if saveStatus === 'saving'}
-        <span>저장 중...</span>
-      {:else if saveStatus === 'error'}
-        <span>저장 실패 · 다시 저장</span>
-      {:else if saveStatus === 'saved' && !hasUnsavedChanges}
+    <div class="bar-right">
+      <button
+        type="button"
+        class="io-btn"
+        onclick={handleExportJson}
+        title="모든 탭 데이터를 JSON 파일로 내보내기"
+      >
         <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-          <path d="M3.2 8.4 6.5 11.7 12.8 4.8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+          <path d="M8 2.5v7.5m0 0-2.8-2.8M8 10l2.8-2.8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+          <path d="M2.5 11.5v1a1.5 1.5 0 0 0 1.5 1.5h8a1.5 1.5 0 0 0 1.5-1.5v-1" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
         </svg>
-        <span>저장됨</span>
-      {:else}
-        {#if hasUnsavedChanges}
-          <span class="dirty-dot" aria-hidden="true"></span>
+        <span>JSON 내보내기</span>
+      </button>
+
+      <button
+        type="button"
+        class="io-btn"
+        onclick={handleImportClick}
+        title="저장해 둔 JSON 파일 가져오기"
+      >
+        <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+          <path d="M8 10V2.5m0 0L5.2 5.3M8 2.5l2.8 2.8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+          <path d="M2.5 11.5v1a1.5 1.5 0 0 0 1.5 1.5h8a1.5 1.5 0 0 0 1.5-1.5v-1" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+        </svg>
+        <span>JSON 가져오기</span>
+      </button>
+
+      <input
+        bind:this={jsonFileInputEl}
+        class="sr-only"
+        type="file"
+        accept="application/json,.json"
+        onchange={handleImportJsonFile}
+      />
+
+      <button
+        type="button"
+        class={['save-btn', hasUnsavedChanges && 'dirty', saveStatus]}
+        onclick={handleSave}
+        disabled={saveStatus === 'saving'}
+        title={storageMode === 'server' ? 'data/calendar-data.json 파일에 저장 (Ctrl/Cmd + S)' : '브라우저에 JSON으로 저장 (Ctrl/Cmd + S)'}
+      >
+        {#if saveStatus === 'saving'}
+          <span>저장 중...</span>
+        {:else if saveStatus === 'error'}
+          <span>저장 실패 · 다시 저장</span>
+        {:else if saveStatus === 'saved' && !hasUnsavedChanges}
+          <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <path d="M3.2 8.4 6.5 11.7 12.8 4.8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+          <span>저장됨</span>
+        {:else}
+          {#if hasUnsavedChanges}
+            <span class="dirty-dot" aria-hidden="true"></span>
+          {/if}
+          <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <path d="M3 2.5h8.2L13.5 4.8V13a.5.5 0 0 1-.5.5H3a.5.5 0 0 1-.5-.5V3a.5.5 0 0 1 .5-.5Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" />
+            <path d="M5 2.5v3.5h5.2V2.5M5 13.5V9h6v4.5" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" />
+          </svg>
+          <span>저장</span>
         {/if}
-        <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-          <path d="M3 2.5h8.2L13.5 4.8V13a.5.5 0 0 1-.5.5H3a.5.5 0 0 1-.5-.5V3a.5.5 0 0 1 .5-.5Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" />
-          <path d="M5 2.5v3.5h5.2V2.5M5 13.5V9h6v4.5" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" />
-        </svg>
-        <span>저장</span>
-      {/if}
-    </button>
+      </button>
+    </div>
   </nav>
+
+  {#if transferNotice}
+    <div class={['transfer-notice', transferNoticeType === 'error' && 'error']} role="status" aria-live="polite">
+      <span>{transferNotice}</span>
+      <button
+        type="button"
+        class="notice-close"
+        aria-label="알림 닫기"
+        onclick={() => (transferNotice = '')}
+      >
+        ×
+      </button>
+    </div>
+  {/if}
 
   <main class={['layout', panelCollapsed && 'panel-collapsed']}>
     <form id="form" class="panel" onsubmit={(e) => e.preventDefault()}>
@@ -1131,6 +1250,88 @@
   .tab-add:disabled {
     opacity: 0.45;
     cursor: not-allowed;
+  }
+
+  .bar-right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+    flex-wrap: wrap;
+  }
+
+  .io-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    height: 38px;
+    padding: 0 11px;
+    border-radius: 10px;
+    border: 1px solid var(--line);
+    background: var(--paper);
+    color: var(--ink);
+    font-size: 13px;
+    font-weight: 600;
+    white-space: nowrap;
+    transition: background-color 0.15s, border-color 0.15s, color 0.15s;
+  }
+
+  .io-btn:hover {
+    background: var(--accent-soft);
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  .transfer-notice {
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 10px;
+    padding: 8px 12px;
+    border-radius: 10px;
+    background: var(--accent-soft);
+    color: var(--accent);
+    font-size: 13px;
+    font-weight: 600;
+  }
+
+  .transfer-notice.error {
+    background: #fbeceb;
+    color: var(--sun);
+  }
+
+  .notice-close {
+    width: 24px;
+    height: 24px;
+    padding: 0;
+    border: none;
+    border-radius: 6px;
+    background: transparent;
+    color: inherit;
+    font-size: 18px;
+    line-height: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .notice-close:hover {
+    background: rgba(0, 0, 0, 0.08);
   }
 
   .save-btn {
